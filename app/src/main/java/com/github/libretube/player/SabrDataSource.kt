@@ -56,7 +56,7 @@ class SabrDataSource(
     }
 
     override fun close() {
-        transferEnded()
+        if (data != null) transferEnded()
         data = null
     }
 
