@@ -25,6 +25,9 @@ import com.github.libretube.extensions.serializable
 import com.github.libretube.helpers.LocaleHelper
 import com.github.libretube.helpers.PreferenceHelper
 import com.github.libretube.ui.adapters.VideoCardsAdapter
+import androidx.recyclerview.widget.ConcatAdapter
+import com.github.libretube.ui.adapters.MoreVideos
+import com.github.libretube.ui.adapters.moreQuery
 import com.github.libretube.ui.base.DynamicLayoutManagerFragment
 import com.github.libretube.ui.models.TrendsViewModel
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -138,7 +141,8 @@ class TrendsContentFragment : DynamicLayoutManagerFragment(R.layout.fragment_tre
             .serializable<TrendingCategory>(IntentData.category)!!
 
         val adapter = VideoCardsAdapter()
-        binding.recview.adapter = adapter
+        val more = MoreVideos(adapter)
+        binding.recview.adapter = ConcatAdapter(adapter, more)
         binding.recview.layoutManager?.onRestoreInstanceState(viewModel.recyclerViewState)
 
         viewModel.trendingVideos.observe(viewLifecycleOwner) { categoryMap ->
@@ -146,7 +150,7 @@ class TrendsContentFragment : DynamicLayoutManagerFragment(R.layout.fragment_tre
 
             toggleLoadingIndicator(false)
 
-            adapter.submitList(videos.streams)
+            more.reset(viewLifecycleOwner, videos.streams, category.moreQuery(videos.region))
 
             val trendingRegion = PreferenceHelper.getTrendingRegion(requireContext())
             if (videos.streams.isEmpty() && (videos.region == trendingRegion)) {

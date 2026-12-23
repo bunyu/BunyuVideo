@@ -24,6 +24,9 @@ import com.github.libretube.ui.activities.SettingsActivity
 import com.github.libretube.ui.adapters.CarouselPlaylist
 import com.github.libretube.ui.adapters.CarouselPlaylistAdapter
 import com.github.libretube.ui.adapters.VideoCardsAdapter
+import androidx.recyclerview.widget.ConcatAdapter
+import com.github.libretube.ui.adapters.MoreVideos
+import com.github.libretube.ui.adapters.moreQuery
 import com.github.libretube.ui.models.HomeViewModel
 import com.github.libretube.ui.models.SubscriptionsViewModel
 import com.github.libretube.ui.models.TrendsViewModel
@@ -45,6 +48,8 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
     private val trendingAdapter = VideoCardsAdapter()
     private val feedAdapter = VideoCardsAdapter(columnWidthDp = 250f)
     private val suggestionsAdapter = VideoCardsAdapter()
+    private val moreTrending = MoreVideos(trendingAdapter)
+    private val moreRelated = MoreVideos(suggestionsAdapter)
     private val watchingAdapter = VideoCardsAdapter()
     private val bookmarkAdapter = CarouselPlaylistAdapter(PlaylistType.PUBLIC)
     private val playlistAdapter = CarouselPlaylistAdapter(PlaylistType.PRIVATE)
@@ -62,7 +67,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         val playlistsSnapHelper = CarouselSnapHelper()
         playlistsSnapHelper.attachToRecyclerView(binding.playlistsRV)
 
-        binding.trendingRV.adapter = trendingAdapter
+        binding.trendingRV.adapter = ConcatAdapter(trendingAdapter, moreTrending)
         binding.featuredRV.adapter = feedAdapter
         binding.bookmarksRV.adapter = bookmarkAdapter
         binding.playlistsRV.adapter = playlistAdapter
@@ -77,7 +82,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
             }
         })
         binding.watchingRV.adapter = watchingAdapter
-        binding.suggestionsList.adapter = suggestionsAdapter
+        binding.suggestionsList.adapter = ConcatAdapter(suggestionsAdapter, moreRelated)
         homeViewModel.suggestions.observe(viewLifecycleOwner) { showSuggestions() }
         val playerState by activityViewModels<com.github.libretube.ui.models.CommonPlayerViewModel>()
         playerState.isMiniPlayerVisible.observe(viewLifecycleOwner) {
@@ -207,18 +212,18 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         binding.trendingEmpty.isVisible = trendingStreams.streams.isEmpty()
 
         showSuggestions()
-        trendingAdapter.submitList(trendingStreams.streams.take(10))
+        moreTrending.reset(viewLifecycleOwner, trendingStreams.streams, category.moreQuery(trendingStreams.region))
     }
 
     private fun showSuggestions() {
         val sections = PreferenceHelper.getStringSet(HOME_TAB_CONTENT, setOf("watching"))
         val resume = homeViewModel.continueWatching.value.orEmpty().mapNotNull { it.url }.toSet()
         val cards = homeViewModel.suggestions.value.orEmpty()
-            .filterNot { it.url in resume }.distinctBy { it.url }.take(12)
+            .filterNot { it.url in resume }.distinctBy { it.url }
         val showRelated = "watching" in sections && cards.isNotEmpty()
         binding.suggestionsTitle.isVisible = showRelated
         binding.suggestionsList.isVisible = showRelated
-        suggestionsAdapter.submitList(cards)
+        moreRelated.reset(viewLifecycleOwner, cards, cards.firstOrNull()?.title.orEmpty())
         val showTrends = ("trending" in sections || sections == setOf("watching")) &&
             homeViewModel.trending.value != null
         binding.trendingTV.isVisible = showTrends

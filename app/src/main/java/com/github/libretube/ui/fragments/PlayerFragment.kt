@@ -93,6 +93,7 @@ import com.github.libretube.services.OnlinePlayerService
 import com.github.libretube.ui.activities.AbstractPlayerHostActivity
 import com.github.libretube.ui.activities.NoInternetActivity
 import com.github.libretube.ui.adapters.VideoCardsAdapter
+import com.github.libretube.ui.adapters.MoreVideos
 import com.github.libretube.ui.base.BaseActivity
 import com.github.libretube.ui.dialogs.AddToPlaylistDialog
 import com.github.libretube.ui.dialogs.PlayOfflineDialog
@@ -133,7 +134,8 @@ class PlayerFragment : Fragment(R.layout.fragment_player), CustomPlayerCallback 
     private val playerBackgroundBinding get() = binding.player.backgroundBinding
 
     private val homeViewModel: HomeViewModel by activityViewModels()
-    private var relatedCards = VideoCardsAdapter()
+    private lateinit var relatedCards: VideoCardsAdapter
+    private lateinit var moreRelated: MoreVideos
 
     private val commonPlayerViewModel: CommonPlayerViewModel by activityViewModels()
     private val viewModel: PlayerViewModel by viewModels()
@@ -428,6 +430,7 @@ class PlayerFragment : Fragment(R.layout.fragment_player), CustomPlayerCallback 
         val list = binding.relatedRecView
         list.layoutManager = LinearLayoutManager(requireContext())
         relatedCards = VideoCardsAdapter()
+        moreRelated = MoreVideos(relatedCards)
         list.adapter = if (header.parent === list.parent) {
             (header.parent as ViewGroup).removeView(header)
             header.layoutParams = RecyclerView.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)
@@ -437,8 +440,8 @@ class PlayerFragment : Fragment(R.layout.fragment_player), CustomPlayerCallback 
                     object : RecyclerView.ViewHolder(header) {}
                 override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) = Unit
             }
-            ConcatAdapter(details, relatedCards)
-        } else relatedCards
+            ConcatAdapter(details, relatedCards, moreRelated)
+        } else ConcatAdapter(relatedCards, moreRelated)
 
         // manually apply additional padding for edge-to-edge compatibility
         activity?.getSystemInsets()?.let { systemBars ->
@@ -1264,7 +1267,7 @@ class PlayerFragment : Fragment(R.layout.fragment_player), CustomPlayerCallback 
             streams.relatedStreams.filter { !it.title.isNullOrBlank() }
         }
 
-        relatedCards.submitList(relatedStreams)
+        moreRelated.reset(viewLifecycleOwner, relatedStreams, if (isOffline) "" else streams.title)
         binding.relatedRecView.scrollToPosition(0)
         if (!isOffline && PlayerHelper.watchHistoryEnabled) {
             homeViewModel.suggestions.value = relatedStreams
