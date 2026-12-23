@@ -181,6 +181,13 @@ object PreferenceHelper {
         PreferenceMigration(12, 13) {
             remove("selected_share_host")
             remove("unlimited_search_history")
+        },
+        // The previous release advanced to 14 because it had two migrations for 7 -> 8.
+        PreferenceMigration(14, 15) {
+            val oldDefault = setOf("featured", "watching", "trending", "bookmarks", "playlists")
+            if (getStringSet(PreferenceKeys.HOME_TAB_CONTENT, emptySet()) == oldDefault) {
+                putStringSet(PreferenceKeys.HOME_TAB_CONTENT, setOf("watching"))
+            }
         }
     )
 
