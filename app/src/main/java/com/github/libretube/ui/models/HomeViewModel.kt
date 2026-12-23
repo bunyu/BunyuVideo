@@ -63,7 +63,7 @@ class HomeViewModel : ViewModel() {
         if (!PlayerHelper.watchHistoryEnabled || !PlayerHelper.relatedStreamsEnabled) {
             suggestions.value = emptyList()
         }
-        val fallback = visibleItems == setOf(WATCHING) && suggestions.value.isNullOrEmpty()
+        val fallback = visibleItems == setOf(WATCHING)
         isLoading.value = true
 
         loadHomeJob?.cancel()

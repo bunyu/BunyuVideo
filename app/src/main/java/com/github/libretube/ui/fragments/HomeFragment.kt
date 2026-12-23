@@ -219,7 +219,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         binding.suggestionsTitle.isVisible = showRelated
         binding.suggestionsList.isVisible = showRelated
         suggestionsAdapter.submitList(cards)
-        val showTrends = ("trending" in sections || (sections == setOf("watching") && !showRelated)) &&
+        val showTrends = ("trending" in sections || sections == setOf("watching")) &&
             homeViewModel.trending.value != null
         binding.trendingTV.isVisible = showTrends
         binding.trendingRV.isVisible = showTrends
