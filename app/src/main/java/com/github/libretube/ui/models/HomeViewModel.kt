@@ -45,6 +45,7 @@ class HomeViewModel : ViewModel() {
     val feed: MutableLiveData<List<StreamItem>> = MutableLiveData(null)
     val bookmarks: MutableLiveData<List<PlaylistBookmark>> = MutableLiveData(null)
     val playlists: MutableLiveData<List<Playlists>> = MutableLiveData(null)
+    val suggestions = MutableLiveData<List<StreamItem>>(emptyList())
     val continueWatching: MutableLiveData<List<StreamItem>> = MutableLiveData(null)
     val isLoading: MutableLiveData<Boolean> = MutableLiveData(true)
     val loadedSuccessfully: MutableLiveData<Boolean> = MutableLiveData(false)
@@ -59,20 +60,25 @@ class HomeViewModel : ViewModel() {
         visibleItems: Set<String>,
         onUnusualLoadTime: () -> Unit
     ) {
+        if (!PlayerHelper.watchHistoryEnabled || !PlayerHelper.relatedStreamsEnabled) {
+            suggestions.value = emptyList()
+        }
+        val fallback = visibleItems == setOf(WATCHING) && suggestions.value.isNullOrEmpty()
         isLoading.value = true
 
         loadHomeJob?.cancel()
         loadHomeJob = viewModelScope.launch {
             val result = async {
                 awaitAll(
-                    async { if (visibleItems.contains(TRENDING)) loadTrending(context) },
+                    async { if (visibleItems.contains(TRENDING) || fallback) loadTrending(context) },
                     async { if (visibleItems.contains(FEATURED)) loadFeed(subscriptionsViewModel) },
                     async { if (visibleItems.contains(BOOKMARKS)) loadBookmarks() },
                     async { if (visibleItems.contains(PLAYLISTS)) loadPlaylists() },
                     async { if (visibleItems.contains(WATCHING)) loadVideosToContinueWatching() }
                 )
                 loadedSuccessfully.value = if (visibleItems == setOf(WATCHING)) {
-                    !continueWatching.value.isNullOrEmpty()
+                    !continueWatching.value.isNullOrEmpty() || !suggestions.value.isNullOrEmpty() ||
+                        !trending.value?.second?.streams.isNullOrEmpty()
                 } else sections.any { it.value != null }
                 isLoading.value = false
             }
@@ -134,10 +140,8 @@ class HomeViewModel : ViewModel() {
             continueWatching.value = emptyList()
             return
         }
-        runSafely(
-            onSuccess = { videos -> continueWatching.updateIfChanged(videos) },
-            ioBlock = ::loadWatchingFromDB
-        )
+        // An empty history must clear the last card when its video finishes.
+        continueWatching.updateIfChanged(withContext(Dispatchers.IO) { loadWatchingFromDB() })
     }
 
     private suspend fun loadWatchingFromDB(): List<StreamItem> {
@@ -148,8 +152,7 @@ class HomeViewModel : ViewModel() {
             )
         }.getOrElse { Pair(emptyList(), null) }
 
-        return videos.filter { !it.metadata.finished && (it.metadata.positionMillis ?: 0L) > 0L }
-            .map { it.video }
+        return resumeCards(videos)
     }
 
     private suspend fun tryLoadFeed(subscriptionsViewModel: SubscriptionsViewModel): List<StreamItem> {

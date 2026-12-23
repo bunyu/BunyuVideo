@@ -51,6 +51,9 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionResult
 import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.ConcatAdapter
+import androidx.recyclerview.widget.RecyclerView
+import com.github.libretube.ui.models.HomeViewModel
 import com.github.libretube.R
 import com.github.libretube.api.JsonHelper
 import com.github.libretube.api.obj.ChapterSegment
@@ -128,6 +131,9 @@ class PlayerFragment : Fragment(R.layout.fragment_player), CustomPlayerCallback 
 
     private val playerControlsBinding get() = binding.player.binding
     private val playerBackgroundBinding get() = binding.player.backgroundBinding
+
+    private val homeViewModel: HomeViewModel by activityViewModels()
+    private var relatedCards = VideoCardsAdapter()
 
     private val commonPlayerViewModel: CommonPlayerViewModel by activityViewModels()
     private val viewModel: PlayerViewModel by viewModels()
@@ -416,6 +422,23 @@ class PlayerFragment : Fragment(R.layout.fragment_player), CustomPlayerCallback 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         _binding = FragmentPlayerBinding.bind(view)
         super.onViewCreated(view, savedInstanceState)
+
+        // Portrait uses a single scrolling list. Landscape keeps the separate side panel.
+        val header = binding.linLayout
+        val list = binding.relatedRecView
+        list.layoutManager = LinearLayoutManager(requireContext())
+        relatedCards = VideoCardsAdapter()
+        list.adapter = if (header.parent === list.parent) {
+            (header.parent as ViewGroup).removeView(header)
+            header.layoutParams = RecyclerView.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)
+            val details = object : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+                override fun getItemCount() = 1
+                override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
+                    object : RecyclerView.ViewHolder(header) {}
+                override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) = Unit
+            }
+            ConcatAdapter(details, relatedCards)
+        } else relatedCards
 
         // manually apply additional padding for edge-to-edge compatibility
         activity?.getSystemInsets()?.let { systemBars ->
@@ -749,7 +772,7 @@ class PlayerFragment : Fragment(R.layout.fragment_player), CustomPlayerCallback 
             isEnteringPiPMode = true
         }
 
-        binding.relatedRecView.layoutManager = LinearLayoutManager(context)
+
 
         binding.relPlayerSave.setOnClickListener {
             if (!::streams.isInitialized) return@setOnClickListener
@@ -1185,7 +1208,7 @@ class PlayerFragment : Fragment(R.layout.fragment_player), CustomPlayerCallback 
         // init the chapters recyclerview
         chaptersViewModel.chaptersLiveData.postValue(streams.chapters)
 
-        lifecycleScope.launch {
+        viewLifecycleOwner.lifecycleScope.launch {
             showRelatedStreams()
         }
 
@@ -1241,8 +1264,10 @@ class PlayerFragment : Fragment(R.layout.fragment_player), CustomPlayerCallback 
             streams.relatedStreams.filter { !it.title.isNullOrBlank() }
         }
 
-        binding.relatedRecView.adapter = VideoCardsAdapter().also { adapter ->
-            adapter.submitList(relatedStreams)
+        relatedCards.submitList(relatedStreams)
+        binding.relatedRecView.scrollToPosition(0)
+        if (!isOffline && PlayerHelper.watchHistoryEnabled) {
+            homeViewModel.suggestions.value = relatedStreams
         }
     }
 

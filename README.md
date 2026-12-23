@@ -16,3 +16,8 @@ Run `./gradlew :app:assembleDebug` with Java 17 and Android SDK 36. GitHub Actio
 - Home defaults to a vertical Continue Watching list. Use Appearance to customize Home.
 - Related videos scroll vertically. Video rendering uses TextureView to follow player size changes.
 - Choose Bottom, Middle or Top in Player settings under Captions. This applies to text subtitles.
+
+## 0.2.1
+
+- Portrait playback puts video details and related cards in one vertical list.
+- Home shows up to two unfinished videos, followed by suggestions from the most recent online video in this session when history and related content are enabled. The default Home uses Trending when suggestions are unavailable.

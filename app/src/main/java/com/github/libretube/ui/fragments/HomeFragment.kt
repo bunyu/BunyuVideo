@@ -44,6 +44,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
 
     private val trendingAdapter = VideoCardsAdapter()
     private val feedAdapter = VideoCardsAdapter(columnWidthDp = 250f)
+    private val suggestionsAdapter = VideoCardsAdapter()
     private val watchingAdapter = VideoCardsAdapter()
     private val bookmarkAdapter = CarouselPlaylistAdapter(PlaylistType.PUBLIC)
     private val playlistAdapter = CarouselPlaylistAdapter(PlaylistType.PRIVATE)
@@ -76,6 +77,8 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
             }
         })
         binding.watchingRV.adapter = watchingAdapter
+        binding.suggestionsList.adapter = suggestionsAdapter
+        homeViewModel.suggestions.observe(viewLifecycleOwner) { showSuggestions() }
         val playerState by activityViewModels<com.github.libretube.ui.models.CommonPlayerViewModel>()
         playerState.isMiniPlayerVisible.observe(viewLifecycleOwner) {
             if (isResumed && it == true) fetchHomeFeed()
@@ -179,6 +182,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         val visibleItems = PreferenceHelper.getStringSet(HOME_TAB_CONTENT, defaultItems.toSet())
 
         val watchingOnly = visibleItems == setOf("watching")
+        showSuggestions()
         binding.changeInstance.isGone = watchingOnly
         binding.homeEmptyMessage.setText(if (watchingOnly) R.string.resume_empty else R.string.emptyList)
         homeViewModel.loadHomeFeed(
@@ -201,8 +205,24 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
             TrendsViewModel.TrendingStreams(region, trendingStreams.streams)
         )
 
-        makeVisible(binding.trendingRV, binding.trendingTV)
+        showSuggestions()
         trendingAdapter.submitList(trendingStreams.streams.take(10))
+    }
+
+    private fun showSuggestions() {
+        val sections = PreferenceHelper.getStringSet(HOME_TAB_CONTENT, setOf("watching"))
+        val resume = homeViewModel.continueWatching.value.orEmpty().mapNotNull { it.url }.toSet()
+        val cards = homeViewModel.suggestions.value.orEmpty()
+            .filterNot { it.url in resume }.distinctBy { it.url }.take(12)
+        val showRelated = "watching" in sections && cards.isNotEmpty()
+        binding.suggestionsTitle.isVisible = showRelated
+        binding.suggestionsList.isVisible = showRelated
+        suggestionsAdapter.submitList(cards)
+        val showTrends = ("trending" in sections || (sections == setOf("watching") && !showRelated)) &&
+            !homeViewModel.trending.value?.second?.streams.isNullOrEmpty()
+        binding.trendingTV.isVisible = showTrends
+        binding.trendingRV.isVisible = showTrends
+        if (showRelated || showTrends) showContent()
     }
 
     private fun showFeed(streamItems: List<StreamItem>?) {
@@ -246,6 +266,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         binding.watchingRV.isVisible = unwatchedVideos.isNotEmpty()
         binding.watchingTV.isVisible = unwatchedVideos.isNotEmpty()
         watchingAdapter.submitList(unwatchedVideos)
+        showSuggestions()
     }
 
     private fun updateLoading(isLoading: Boolean) {

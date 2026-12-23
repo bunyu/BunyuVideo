@@ -7,7 +7,7 @@
     android:layout_height="match_parent"
     app:layoutDescription="@xml/player_scene">
 
-    <ScrollView
+    <FrameLayout
         android:id="@+id/player_scrollView"
         android:layout_width="match_parent"
         android:layout_height="0dp"
@@ -151,15 +151,14 @@
                 app:drawableEndCompat="@drawable/ic_arrow_up_down"
                 app:drawableTint="?colorPrimary" />
 
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/related_rec_view"
-                android:nestedScrollingEnabled="false"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content" />
-
         </LinearLayout>
 
-    </ScrollView>
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/related_rec_view"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:nestedScrollingEnabled="false" />
+    </FrameLayout>
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/main_container"
