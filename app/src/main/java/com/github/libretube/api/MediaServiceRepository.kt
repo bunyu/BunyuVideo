@@ -52,5 +52,7 @@ enum class TrendingCategory(@StringRes val titleRes: Int) {
     TRAILERS(R.string.trailers),
     PODCASTS(R.string.podcasts),
     MUSIC(R.string.music),
+    NEWS(R.string.discovery_news),
+    REALITY(R.string.discovery_reality),
     LIVE(R.string.live)
 }

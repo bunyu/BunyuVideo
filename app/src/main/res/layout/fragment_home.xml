@@ -134,6 +134,14 @@
 
                 </LinearLayout>
 
+                <TextView
+                    android:id="@+id/trendingEmpty"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:padding="16dp"
+                    android:text="@string/discovery_empty"
+                    android:visibility="gone" />
+
                 <RelativeLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"

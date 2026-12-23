@@ -258,20 +258,32 @@ class NewPipeMediaServiceRepository : MediaServiceRepository {
     }
 
     // see https://github.com/TeamNewPipe/NewPipeExtractor/tree/dev/extractor/src/main/java/org/schabi/newpipe/extractor/services/youtube/extractors/kiosk
-    private val trendingCategories = TrendingCategory.entries.associate {
-        when (it) {
-            TrendingCategory.GAMING -> it to "trending_gaming"
-            TrendingCategory.TRAILERS -> it to "trending_movies_and_shows"
-            TrendingCategory.PODCASTS -> it to "trending_podcasts_episodes"
-            TrendingCategory.MUSIC -> it to "trending_music"
-            TrendingCategory.LIVE -> it to "live"
-        }
-    }
+    private val trendingCategories = mapOf(
+        TrendingCategory.GAMING to "trending_gaming",
+        TrendingCategory.TRAILERS to "trending_movies_and_shows",
+        TrendingCategory.PODCASTS to "trending_podcasts_episodes",
+        TrendingCategory.MUSIC to "trending_music",
+        TrendingCategory.LIVE to "live"
+    )
 
-    override fun getTrendingCategories(): List<TrendingCategory> =
-        trendingCategories.keys.toList()
+    override fun getTrendingCategories(): List<TrendingCategory> = TrendingCategory.entries
 
     override suspend fun getTrending(region: String, category: TrendingCategory): List<StreamItem> {
+        val vietnamese = region.equals("VN", ignoreCase = true)
+        val query = when (category) {
+            TrendingCategory.NEWS -> if (vietnamese) "tin tức Việt Nam hôm nay" else "news today"
+            TrendingCategory.REALITY -> if (vietnamese) "show thực tế Việt Nam tập mới" else "reality TV latest episodes"
+            TrendingCategory.MUSIC -> if (vietnamese) "nhạc Việt MV mới" else null
+            else -> null
+        }
+        if (query != null) {
+            return getSearchResults(query, "videos").items
+                .filter { it.type == TYPE_STREAM }
+                .map { it.toStreamItem() }
+                .filter { !it.isShort }
+                .distinctBy { it.url }
+        }
+
         val kioskList = NewPipeExtractorInstance.extractor.kioskList
         kioskList.forceContentCountry(ContentCountry(region))
 

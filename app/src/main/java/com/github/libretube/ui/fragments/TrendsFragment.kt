@@ -85,7 +85,8 @@ class TrendsFragment : Fragment(R.layout.fragment_trends) {
                 }
                 .setNegativeButton(R.string.cancel, null)
                 .setPositiveButton(R.string.okay) { _, _ ->
-                    PreferenceHelper.putString(PreferenceKeys.REGION, countries[selected].code)
+                    val country = countries.getOrNull(selected) ?: return@setPositiveButton
+                    PreferenceHelper.putString(PreferenceKeys.REGION, country.code)
                     onPositiveButtonClick()
                 }
                 .show()

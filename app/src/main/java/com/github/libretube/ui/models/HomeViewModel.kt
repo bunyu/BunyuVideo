@@ -78,7 +78,7 @@ class HomeViewModel : ViewModel() {
                 )
                 loadedSuccessfully.value = if (visibleItems == setOf(WATCHING)) {
                     !continueWatching.value.isNullOrEmpty() || !suggestions.value.isNullOrEmpty() ||
-                        !trending.value?.second?.streams.isNullOrEmpty()
+                        trending.value != null
                 } else sections.any { it.value != null }
                 isLoading.value = false
             }
@@ -99,19 +99,17 @@ class HomeViewModel : ViewModel() {
             TrendingCategory.GAMING.name
         ).let { TrendingCategory.valueOf(it) }
 
-        runSafely(
-            onSuccess = { videos ->
-                trending.updateIfChanged(
-                    Pair(
-                        category,
-                        TrendsViewModel.TrendingStreams(region, videos)
-                    )
-                )
-            },
-            ioBlock = {
+        val videos = withContext(Dispatchers.IO) {
+            try {
                 MediaServiceRepository.instance.getTrending(region, category)
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                android.util.Log.w("HomeViewModel", "Could not load discovery videos", failure)
+                emptyList()
             }
-        )
+        }
+        trending.updateIfChanged(category to TrendsViewModel.TrendingStreams(region, videos))
     }
 
     private suspend fun loadFeed(subscriptionsViewModel: SubscriptionsViewModel) {

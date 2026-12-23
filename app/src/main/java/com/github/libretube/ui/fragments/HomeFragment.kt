@@ -194,16 +194,17 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
     }
 
     private fun showTrending(trends: Pair<TrendingCategory, TrendsViewModel.TrendingStreams>?) {
-        if (trends == null) return
+        if (trends == null) {
+            trendingAdapter.submitList(emptyList())
+            return
+        }
         val (category, trendingStreams) = trends
 
         // cache the loaded trends in the [TrendsViewModel] so that the trends don't need to be
         // reloaded there
-        val region = PreferenceHelper.getTrendingRegion(requireContext())
-        trendsViewModel.setStreamsForCategory(
-            category,
-            TrendsViewModel.TrendingStreams(region, trendingStreams.streams)
-        )
+        trendsViewModel.setStreamsForCategory(category, trendingStreams)
+        binding.trendingCategory.contentDescription = getString(category.titleRes)
+        binding.trendingEmpty.isVisible = trendingStreams.streams.isEmpty()
 
         showSuggestions()
         trendingAdapter.submitList(trendingStreams.streams.take(10))
@@ -219,9 +220,11 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         binding.suggestionsList.isVisible = showRelated
         suggestionsAdapter.submitList(cards)
         val showTrends = ("trending" in sections || (sections == setOf("watching") && !showRelated)) &&
-            !homeViewModel.trending.value?.second?.streams.isNullOrEmpty()
+            homeViewModel.trending.value != null
         binding.trendingTV.isVisible = showTrends
         binding.trendingRV.isVisible = showTrends
+        binding.trendingEmpty.isVisible = showTrends &&
+            homeViewModel.trending.value?.second?.streams.isNullOrEmpty()
         if (showRelated || showTrends) showContent()
     }
 

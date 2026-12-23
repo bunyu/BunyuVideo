@@ -580,4 +580,7 @@
     <string name="comment_pinned">Pinned</string>
     <string name="subtitle_position">Subtitle position</string>
     <string name="resume_empty">Unfinished videos will appear here when watch history and playback positions are enabled.</string>
+    <string name="discovery_news">News</string>
+    <string name="discovery_reality">Reality shows</string>
+    <string name="discovery_empty">No videos available. Try another category or pull to refresh.</string>
 </resources>
