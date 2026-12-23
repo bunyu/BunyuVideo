@@ -341,9 +341,9 @@ class PlayerFragment : Fragment(R.layout.fragment_player), CustomPlayerCallback 
             disableController()
             with (playerBackgroundBinding.errorNoticeLayout) {
                 root.isVisible = true
-                error.message?.also {
-                    errorNoticeMessageText.text = it
-                }
+                errorNoticeMessageText.text = listOfNotNull(
+                    error.message, error.errorCodeName.removePrefix("ERROR_CODE_")
+                ).joinToString("\n")
                 errorNoticeRetryButton.isVisible =
                     error.errorCode != CustomPlaybackException.ERROR_CONTENT_NOT_AVAILABLE
             }

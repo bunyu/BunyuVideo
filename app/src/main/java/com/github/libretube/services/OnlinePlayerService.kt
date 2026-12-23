@@ -61,6 +61,9 @@ open class OnlinePlayerService : AbstractPlayerService() {
     private var playlistId: String? = null
     private var channelId: String? = null
     private var startTimestampSeconds: Long? = null
+    private var retryPositionMs: Long? = null
+    private var preferHls = false
+    private var usingHls = false
 
     /**
      * The response that gets when called the Api.
@@ -113,6 +116,8 @@ open class OnlinePlayerService : AbstractPlayerService() {
         playlistId = playerData.playlistId
         channelId = playerData.channelId
         startTimestampSeconds = playerData.timestamp
+        retryPositionMs = null
+        preferHls = false
 
         if (!playerData.keepQueue) PlayingQueue.clear()
 
@@ -125,7 +130,8 @@ open class OnlinePlayerService : AbstractPlayerService() {
     override suspend fun startPlayback() {
         super.startPlayback()
 
-        val timestampMs = startTimestampSeconds?.times(1000) ?: 0L
+        val timestampMs = retryPositionMs ?: startTimestampSeconds?.times(1000) ?: 0L
+        retryPositionMs = null
         startTimestampSeconds = null
 
         // stop any previous task for loading video info
@@ -237,6 +243,10 @@ open class OnlinePlayerService : AbstractPlayerService() {
     }
 
     override fun navigateVideo(videoId: String) {
+        val player = exoPlayer
+        val retry = videoId == this.videoId && player?.playerError != null && streams?.isLive == false
+        retryPositionMs = if (retry) player?.currentPosition?.coerceAtLeast(0L) else null
+        preferHls = retry && !usingHls
         this.streams = null
 
         super.navigateVideo(videoId)
@@ -245,10 +255,21 @@ open class OnlinePlayerService : AbstractPlayerService() {
     /**
      * Sets the [MediaItem] with the [streams] into the [exoPlayer]
      */
+    private fun useHls(streams: Streams) {
+        val uri = streams.hls?.takeIf { it.isNotBlank() } ?: return
+        val factory = HlsMediaSource.Factory(DefaultDataSource.Factory(this))
+            .setPlaylistParserFactory(YoutubeHlsPlaylistParser.Factory())
+        val item = createMediaItem(uri.toUri(), MimeTypes.APPLICATION_M3U8, streams)
+        usingHls = true
+        exoPlayer?.setMediaSource(factory.createMediaSource(item))
+    }
+
     private fun setStreamSource() {
         val streams = streams ?: return
 
+        usingHls = false
         when {
+            preferHls && !streams.hls.isNullOrBlank() -> useHls(streams)
             // SABR
             // skip SABR for livestreams, as the player impl has no support for it
             !streams.isLive && streams.serverAbrStreamingUrl != null && streams.videoPlaybackUstreamerConfig != null -> {
@@ -327,21 +348,7 @@ open class OnlinePlayerService : AbstractPlayerService() {
                 val mediaItem = createMediaItem(dashUri, MimeTypes.APPLICATION_MPD, streams)
                 exoPlayer?.setMediaItem(mediaItem)
             }
-            // HLS as last fallback
-            streams.hls != null -> {
-                val hlsMediaSourceFactory = HlsMediaSource.Factory(DefaultDataSource.Factory(this))
-                    .setPlaylistParserFactory(YoutubeHlsPlaylistParser.Factory())
-
-                val mediaItem = createMediaItem(
-                    streams.hls.toUri(),
-                    MimeTypes.APPLICATION_M3U8,
-                    streams
-                )
-                val mediaSource = hlsMediaSourceFactory.createMediaSource(mediaItem)
-
-                exoPlayer?.setMediaSource(mediaSource)
-                return
-            }
+            !streams.hls.isNullOrBlank() -> useHls(streams)
             // NO STREAM FOUND
             else -> {
                 val message = ContextCompat.getString(this, R.string.unknown_error)
