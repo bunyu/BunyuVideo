@@ -304,13 +304,11 @@ class SabrClient private constructor(
             "getNextSegment: loading media data for $itag at position ${playbackRequest.playerPosition}"
         )
 
-        // synchronize buffered segments with the actually buffered segments from the player
-        initializedFormats[itag]?.bufferedSegments?.keys?.retainAll(playbackRequest.bufferedSegments)
-
         return runBlocking {
             // ensure that the data is only ever accessed by a single thread
             withContext(dispatcher) {
                 var format = initializedFormats[itag]
+                format?.bufferedSegments?.keys?.retainAll(playbackRequest.bufferedSegments)
                 if (format == null || !format.hasSegment(playbackRequest.segment)) {
                     // remove segments that where downloaded, but never requested by the player
                     // (e.g. due to seeking), to avoid keeping them around forever and thus leaking memory
@@ -439,13 +437,12 @@ class SabrClient private constructor(
             .build()
 
         lastRequestMs = Instant.now().toEpochMilli()
-        val response = client.newCall(request).execute()
-        if (!response.isSuccessful) {
-            Log.e(TAG, "fetchStreamData: Failed to fetch data (${response.code})")
-            throw Exception("HTTP request failed: ${response.code}")
+        return client.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) {
+                throw Exception("HTTP request failed: ${response.code}")
+            }
+            response.body.bytes()
         }
-
-        return response.body.bytes()
     }
 
     /**

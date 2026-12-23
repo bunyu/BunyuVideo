@@ -1,7 +1,6 @@
 package com.github.libretube.player
 
 import android.net.Uri
-import android.util.Log
 import androidx.core.net.toUri
 import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
@@ -26,20 +25,24 @@ class SabrDataSource(
     }
 
     override fun open(dataSpec: DataSpec): Long {
-        val playbackRequest = dataSpec.customData as PlaybackRequest?
-
+        val request = dataSpec.customData as? PlaybackRequest
+            ?: throw IOException("SABR missing request")
         transferInitializing(dataSpec)
-        transferStarted(dataSpec)
         val segment = try {
-            sabrClient.getNextSegment(playbackRequest!!)!!
-        } catch (e: Exception) {
-            Log.e(
-                SabrClient::class.java.name,
-                "open: failed to get segment ${playbackRequest!!.segment} for ${playbackRequest.format.itag}: $e"
-            )
-            throw IOException()
-        }
+            sabrClient.getNextSegment(request)
+        } catch (failure: Exception) {
+            // Surface only known status values. Transport errors may contain signed URLs.
+            val reason = when (val message = failure.message.orEmpty()) {
+                "Header mismatch", "Content length mismatch", "Server requested player reload",
+                "Attestation required" -> message
+                else -> if (message.matches(Regex("HTTP request failed: [0-9]{3}|SABR error: [A-Za-z0-9_-]{1,60}"))) {
+                    message
+                } else failure.javaClass.simpleName
+            }
+            throw IOException("SABR ${request.format.itag}/${request.segment} · $reason", failure)
+        } ?: throw IOException("SABR ${request.format.itag}/${request.segment} · missing segment")
 
+        transferStarted(dataSpec)
         data = CompositeBuffer(segment.data)
         return data!!.remaining().toLong()
     }

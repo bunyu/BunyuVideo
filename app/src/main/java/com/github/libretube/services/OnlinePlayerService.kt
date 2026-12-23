@@ -64,6 +64,7 @@ open class OnlinePlayerService : AbstractPlayerService() {
     private var retryPositionMs: Long? = null
     private var preferHls = false
     private var usingHls = false
+    private var recoveredVideo: String? = null
 
     /**
      * The response that gets when called the Api.
@@ -78,6 +79,28 @@ open class OnlinePlayerService : AbstractPlayerService() {
     private var fetchVideoInfoJob: Job? = null
 
     private val playerListener = object : Player.Listener {
+        override fun onPlayerError(error: PlaybackException) {
+            val detail = generateSequence<Throwable>(error) { it.cause }.take(8)
+                .filterIsInstance<java.io.IOException>()
+                .mapNotNull { it.message }
+                .firstOrNull { it.startsWith("SABR ") } ?: return
+            val player = exoPlayer ?: return
+            val id = videoId
+            // Wait for ExoPlayer to finish entering the failed state before navigating.
+            android.os.Handler(player.applicationLooper).post {
+                if (exoPlayer !== player || player.playerError !== error || videoId != id) return@post
+                if (recoveredVideo != id && player.playWhenReady && streams?.isLive == false &&
+                    detail != "SABR missing request" && !detail.endsWith("Attestation required")
+                ) {
+                    recoveredVideo = id
+                    navigateVideo(id)
+                } else {
+                    val failure = PlaybackException(detail, null, error.errorCode, Bundle.EMPTY)
+                    sessions.forEach { it.setPlaybackException(failure) }
+                }
+            }
+        }
+
         override fun onPlaybackStateChanged(playbackState: Int) {
             when (playbackState) {
                 Player.STATE_ENDED -> {
@@ -112,6 +135,7 @@ open class OnlinePlayerService : AbstractPlayerService() {
         isAudioOnlyPlayer = args.getBoolean(IntentData.audioOnly)
 
         // get the intent arguments
+        recoveredVideo = null
         videoId = playerData.videoId!!
         playlistId = playerData.playlistId
         channelId = playerData.channelId
@@ -244,6 +268,7 @@ open class OnlinePlayerService : AbstractPlayerService() {
 
     override fun navigateVideo(videoId: String) {
         val player = exoPlayer
+        if (videoId != this.videoId) recoveredVideo = null
         val retry = videoId == this.videoId && player?.playerError != null && streams?.isLive == false
         retryPositionMs = if (retry) player?.currentPosition?.coerceAtLeast(0L) else null
         preferHls = retry && !usingHls
