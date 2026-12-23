@@ -560,4 +560,11 @@
     <string name="channel_sort_latest">Mới nhất</string>
     <string name="channel_sort_popular">Nổi bật</string>
     <string name="channel_sort_oldest">Cũ nhất</string>
+    <string name="subtitle_position">Vị trí phụ đề</string>
+    <string name="resume_empty">Các video chưa xem xong sẽ xuất hiện ở đây khi lịch sử xem và vị trí phát được bật.</string>
+    <string name="discovery_news">Tin tức</string>
+    <string name="discovery_reality">Chương trình thực tế</string>
+    <string name="discovery_empty">Không có video nào. Hãy thử danh mục khác hoặc kéo xuống để làm mới.</string>
+    <string name="more_videos">Tải thêm video</string>
+    <string name="loading_videos">Đang tải video…</string>
 </resources>

@@ -1,7 +1,9 @@
 package com.github.libretube
 
 import android.app.Application
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.app.NotificationChannelCompat
+import androidx.core.os.LocaleListCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.work.ExistingPeriodicWorkPolicy
 import com.github.libretube.helpers.ImageHelper
@@ -26,6 +28,17 @@ class LibreTubeApp : Application() {
          */
         PreferenceHelper.initialize(applicationContext)
         PreferenceHelper.migrate()
+
+        // Vietnamese by default on first launch; afterwards the user
+        // can change the language in settings and it stays changed.
+        if (!PreferenceHelper.getBoolean("vietnamese_default_applied", false)) {
+            PreferenceHelper.putBoolean("vietnamese_default_applied", true)
+            if (AppCompatDelegate.getApplicationLocales().isEmpty) {
+                AppCompatDelegate.setApplicationLocales(
+                    LocaleListCompat.forLanguageTags("vi")
+                )
+            }
+        }
 
         /**
          * Set the api and the auth api url
