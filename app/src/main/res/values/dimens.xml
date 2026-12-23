@@ -7,4 +7,5 @@
     <dimen name="fullscreen_button_margin_bottom">5dp</dimen>
     <dimen name="fullscreen_button_margin_end">3dp</dimen>
     <item name="landscape_player_constraint_width_percentage" type="dimen" format="float">0.55</item>
+    <dimen name="related_footer_gap">16dp</dimen>
 </resources>

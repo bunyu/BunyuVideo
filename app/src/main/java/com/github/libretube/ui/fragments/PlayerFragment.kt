@@ -32,7 +32,11 @@ import androidx.core.graphics.drawable.toDrawable
 import androidx.core.net.toUri
 import androidx.core.os.bundleOf
 import androidx.core.os.postDelayed
+import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.doOnAttach
+import androidx.core.view.updatePadding
 import androidx.core.view.isGone
 import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
@@ -428,6 +432,16 @@ class PlayerFragment : Fragment(R.layout.fragment_player), CustomPlayerCallback 
         // Portrait uses a single scrolling list. Landscape keeps the separate side panel.
         val header = binding.linLayout
         val list = binding.relatedRecView
+        // Let the last action scroll clear of both gesture and three-button navigation.
+        val gap = resources.getDimensionPixelSize(R.dimen.related_footer_gap)
+        list.clipToPadding = false
+        list.updatePadding(bottom = gap + (activity?.getSystemInsets()?.bottom ?: 0))
+        ViewCompat.setOnApplyWindowInsetsListener(list) { target, insets ->
+            val bars = insets.getInsetsIgnoringVisibility(WindowInsetsCompat.Type.navigationBars())
+            target.updatePadding(left = bars.left, right = bars.right, bottom = bars.bottom + gap)
+            insets
+        }
+        list.doOnAttach { ViewCompat.requestApplyInsets(it) }
         list.layoutManager = LinearLayoutManager(requireContext())
         relatedCards = VideoCardsAdapter()
         moreRelated = MoreVideos(relatedCards)
