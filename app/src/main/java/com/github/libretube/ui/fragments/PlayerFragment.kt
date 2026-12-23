@@ -16,8 +16,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
 import android.view.KeyEvent
-import android.view.PixelCopy
-import android.view.SurfaceView
+import android.view.TextureView
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams
@@ -750,15 +749,7 @@ class PlayerFragment : Fragment(R.layout.fragment_player), CustomPlayerCallback 
             isEnteringPiPMode = true
         }
 
-        binding.relatedRecView.layoutManager = LinearLayoutManager(
-            context,
-            if (resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT) {
-                LinearLayoutManager.HORIZONTAL
-            } else {
-                LinearLayoutManager.VERTICAL
-            },
-            false
-        )
+        binding.relatedRecView.layoutManager = LinearLayoutManager(context)
 
         binding.relPlayerSave.setOnClickListener {
             if (!::streams.isInitialized) return@setOnClickListener
@@ -784,21 +775,11 @@ class PlayerFragment : Fragment(R.layout.fragment_player), CustomPlayerCallback 
 
         binding.relPlayerScreenshot.setOnClickListener {
             if (!this::streams.isInitialized) return@setOnClickListener
-            val surfaceView =
-                binding.player.videoSurfaceView as? SurfaceView ?: return@setOnClickListener
-
-            val bmp = Bitmap.createBitmap(
-                surfaceView.width,
-                surfaceView.height,
-                Bitmap.Config.ARGB_8888
-            )
-
-            PixelCopy.request(surfaceView, bmp, { _ ->
-                screenshotBitmap = bmp
-                val currentPosition =
-                    playerController.currentPosition.toFloat() / 1000
-                openScreenshotFile.launch("${streams.title}-${currentPosition}.png")
-            }, handler)
+            val texture = binding.player.videoSurfaceView as? TextureView ?: return@setOnClickListener
+            if (!texture.isAvailable || texture.width == 0 || texture.height == 0) return@setOnClickListener
+            screenshotBitmap = texture.bitmap ?: return@setOnClickListener
+            val currentPosition = playerController.currentPosition.toFloat() / 1000
+            openScreenshotFile.launch("${streams.title}-${currentPosition}.png")
         }
 
         binding.playerChannel.setOnClickListener {
@@ -942,6 +923,7 @@ class PlayerFragment : Fragment(R.layout.fragment_player), CustomPlayerCallback 
     override fun onResume() {
         super.onResume()
 
+        binding.player.refreshSubtitlePosition()
         if (closedVideo) {
             closedVideo = false
         }
@@ -1259,10 +1241,7 @@ class PlayerFragment : Fragment(R.layout.fragment_player), CustomPlayerCallback 
             streams.relatedStreams.filter { !it.title.isNullOrBlank() }
         }
 
-        val relatedLayoutManager = binding.relatedRecView.layoutManager as LinearLayoutManager
-        binding.relatedRecView.adapter = VideoCardsAdapter(
-            columnWidthDp = if (relatedLayoutManager.orientation == LinearLayoutManager.HORIZONTAL) 250f else null
-        ).also { adapter ->
+        binding.relatedRecView.adapter = VideoCardsAdapter().also { adapter ->
             adapter.submitList(relatedStreams)
         }
     }

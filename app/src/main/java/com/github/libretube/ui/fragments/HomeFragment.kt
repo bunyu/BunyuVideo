@@ -44,7 +44,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
 
     private val trendingAdapter = VideoCardsAdapter()
     private val feedAdapter = VideoCardsAdapter(columnWidthDp = 250f)
-    private val watchingAdapter = VideoCardsAdapter(columnWidthDp = 250f)
+    private val watchingAdapter = VideoCardsAdapter()
     private val bookmarkAdapter = CarouselPlaylistAdapter(PlaylistType.PUBLIC)
     private val playlistAdapter = CarouselPlaylistAdapter(PlaylistType.PRIVATE)
 
@@ -76,6 +76,10 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
             }
         })
         binding.watchingRV.adapter = watchingAdapter
+        val playerState by activityViewModels<com.github.libretube.ui.models.CommonPlayerViewModel>()
+        playerState.isMiniPlayerVisible.observe(viewLifecycleOwner) {
+            if (isResumed && it == true) fetchHomeFeed()
+        }
 
         with(homeViewModel) {
             trending.observe(viewLifecycleOwner, ::showTrending)
@@ -161,15 +165,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
     override fun onResume() {
         super.onResume()
 
-        // Avoid re-fetching when re-entering the screen if it was loaded successfully, except when
-        // the value of trending region has changed
-        val isTrendingRegionChanged = homeViewModel.trending.value?.let {
-            it.second.region != PreferenceHelper.getTrendingRegion(requireContext())
-        } == true
-
-        if (homeViewModel.loadedSuccessfully.value == false || isTrendingRegionChanged) {
-            fetchHomeFeed()
-        }
+        fetchHomeFeed()
     }
 
     override fun onDestroyView() {
@@ -179,9 +175,12 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
 
     private fun fetchHomeFeed() {
         binding.nothingHere.isGone = true
-        val defaultItems = resources.getStringArray(R.array.homeTabItemsValues)
+        val defaultItems = resources.getStringArray(R.array.default_home_sections)
         val visibleItems = PreferenceHelper.getStringSet(HOME_TAB_CONTENT, defaultItems.toSet())
 
+        val watchingOnly = visibleItems == setOf("watching")
+        binding.changeInstance.isGone = watchingOnly
+        binding.homeEmptyMessage.setText(if (watchingOnly) R.string.resume_empty else R.string.emptyList)
         homeViewModel.loadHomeFeed(
             context = requireContext(),
             subscriptionsViewModel = subscriptionsViewModel,
@@ -244,7 +243,8 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
     private fun showContinueWatching(unwatchedVideos: List<StreamItem>?) {
         if (unwatchedVideos == null) return
 
-        makeVisible(binding.watchingRV, binding.watchingTV)
+        binding.watchingRV.isVisible = unwatchedVideos.isNotEmpty()
+        binding.watchingTV.isVisible = unwatchedVideos.isNotEmpty()
         watchingAdapter.submitList(unwatchedVideos)
     }
 

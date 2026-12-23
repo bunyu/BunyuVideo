@@ -80,6 +80,15 @@
 
     <PreferenceCategory app:title="@string/captions">
 
+        <ListPreference
+            android:icon="@drawable/ic_caption"
+            app:key="subtitle_position"
+            app:title="@string/subtitle_position"
+            app:entries="@array/subtitle_positions"
+            app:entryValues="@array/subtitle_position_values"
+            app:defaultValue="bottom"
+            app:useSimpleSummaryProvider="true" />
+
         <SwitchPreferenceCompat
             android:icon="@drawable/ic_caption"
             app:defaultValue="true"

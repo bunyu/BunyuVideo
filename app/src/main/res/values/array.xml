@@ -287,4 +287,17 @@
         <item>@string/category_music_offtopic</item>
         <item>@string/category_preview</item>
     </string-array>
+    <string-array name="default_home_sections">
+        <item>watching</item>
+    </string-array>
+    <string-array name="subtitle_positions">
+        <item>Bottom</item>
+        <item>Middle</item>
+        <item>Top</item>
+    </string-array>
+    <string-array name="subtitle_position_values" translatable="false">
+        <item>bottom</item>
+        <item>middle</item>
+        <item>top</item>
+    </string-array>
 </resources>

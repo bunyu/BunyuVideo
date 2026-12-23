@@ -209,6 +209,7 @@ class CustomExoPlayerView(
 
         initRewindAndForward()
         applyCaptionsStyle()
+        refreshSubtitlePosition()
         initializeAdvancedOptions()
 
         // don't let the player view hide its controls automatically
@@ -1421,7 +1422,29 @@ class CustomExoPlayerView(
     }
 
     var alreadySetDefaultSubtitle: Boolean = false
+    fun refreshSubtitlePosition() {
+        val active = player ?: return
+        if (!active.isCommandAvailable(Player.COMMAND_GET_TEXT)) return
+        val position = PreferenceHelper.getString("subtitle_position", "bottom")
+        val cues = active.currentCues.cues
+        val lines = cues.count { it.text != null }
+        var index = 0
+        subtitleView?.setCues(cues.map { cue ->
+            if (cue.text == null) return@map cue
+            val step = minOf(0.12f, 0.6f / lines)
+            val offset = index++ * step
+            val span = (lines - 1) * step
+            val (line, anchor) = when (position) {
+                "top" -> (0.12f + offset) to Cue.ANCHOR_TYPE_START
+                "middle" -> (0.5f - span / 2 + offset) to Cue.ANCHOR_TYPE_MIDDLE
+                else -> (0.88f - span + offset) to Cue.ANCHOR_TYPE_END
+            }
+            cue.buildUpon().setLine(line, Cue.LINE_TYPE_FRACTION).setLineAnchor(anchor).build()
+        })
+    }
+
     fun onPlaybackEvents(player: Player, events: Player.Events) {
+        if (events.contains(Player.EVENT_CUES)) refreshSubtitlePosition()
         if (events.containsAny(
                 Player.EVENT_PLAYBACK_STATE_CHANGED,
                 Player.EVENT_IS_PLAYING_CHANGED,

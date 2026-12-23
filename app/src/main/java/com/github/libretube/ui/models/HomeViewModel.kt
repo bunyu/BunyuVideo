@@ -71,7 +71,9 @@ class HomeViewModel : ViewModel() {
                     async { if (visibleItems.contains(PLAYLISTS)) loadPlaylists() },
                     async { if (visibleItems.contains(WATCHING)) loadVideosToContinueWatching() }
                 )
-                loadedSuccessfully.value = sections.any { it.value != null }
+                loadedSuccessfully.value = if (visibleItems == setOf(WATCHING)) {
+                    !continueWatching.value.isNullOrEmpty()
+                } else sections.any { it.value != null }
                 isLoading.value = false
             }
 
@@ -128,7 +130,10 @@ class HomeViewModel : ViewModel() {
     }
 
     private suspend fun loadVideosToContinueWatching() {
-        if (!PlayerHelper.watchHistoryEnabled) return
+        if (!PlayerHelper.watchHistoryEnabled) {
+            continueWatching.value = emptyList()
+            return
+        }
         runSafely(
             onSuccess = { videos -> continueWatching.updateIfChanged(videos) },
             ioBlock = ::loadWatchingFromDB
@@ -139,12 +144,12 @@ class HomeViewModel : ViewModel() {
         val (videos, _) = runCatching {
             UserDataRepositoryHelper.userDataRepository.getWatchHistory(
                 20, null,
-                WatchHistoryStatus.ALL
+                WatchHistoryStatus.CONTINUE_WATCHING
             )
         }.getOrElse { Pair(emptyList(), null) }
 
-        return DatabaseHelper
-            .filterUnwatched(videos.map { it.video })
+        return videos.filter { !it.metadata.finished && (it.metadata.positionMillis ?: 0L) > 0L }
+            .map { it.video }
     }
 
     private suspend fun tryLoadFeed(subscriptionsViewModel: SubscriptionsViewModel): List<StreamItem> {

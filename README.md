@@ -10,3 +10,9 @@ Experimental Android client based on [LibreTube 32.1](https://github.com/libre-t
 Choose local storage during setup to avoid account sync. Playback still contacts YouTube and enabled integrations may contact other services.
 
 Run `./gradlew :app:assembleDebug` with Java 17 and Android SDK 36. GitHub Actions produces a single test APK. For repeatable debug signing, configure BUNYU_VIDEO_KEYSTORE as a base64-encoded dedicated standard Android debug keystore before installing. Without it each fresh runner generates a different key.
+
+## 0.2.0
+
+- Home defaults to a vertical Continue Watching list. Use Appearance to customize Home.
+- Related videos scroll vertically. Video rendering uses TextureView to follow player size changes.
+- Choose Bottom, Middle or Top in Player settings under Captions. This applies to text subtitles.

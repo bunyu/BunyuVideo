@@ -318,7 +318,7 @@
     <string name="alternative_pip_controls">PiP 制御方法を変更</string>
     <string name="alternative_pip_controls_summary">PiP では、早送りと巻き戻しの代わりに、音声のみモードとスキップを表示</string>
     <string name="audio_only_mode">音声のみモード</string>
-    <string name="audio_only_mode_summary">LibreTube を音楽プレーヤーに変えます</string>
+    <string name="audio_only_mode_summary">Bunyu Video を音楽プレーヤーに変えます</string>
     <string name="mark_as_watched">視聴済みにする</string>
     <string name="category">カテゴリー</string>
     <string name="concurrent_downloads_limit_reached">同時ダウンロード数の上限に達しました。</string>
@@ -469,7 +469,7 @@
     <string name="import_temp_playlist_summary">次の名前の新しい再生リストを作成しますか？「%1$s」%2$d 本の動画が含まれます。</string>
     <string name="import_temp_playlist">一時的な再生リストをインポートしますか？</string>
     <string name="best_quality">最高</string>
-    <string name="external_download_provider_summary">動画のダウンロードに使うアプリのパッケージ名を入力します。LibreTube 内蔵のダウンローダーを使うには空欄のままにします。</string>
+    <string name="external_download_provider_summary">動画のダウンロードに使うアプリのパッケージ名を入力します。Bunyu Video 内蔵のダウンローダーを使うには空欄のままにします。</string>
     <string name="external_download_provider">外部のダウンロード機能を使用</string>
     <string name="screenshot">スクリーンショット</string>
     <string name="pip">PiP</string>
@@ -523,7 +523,7 @@
     <string name="delete_playlist_include_vidoes">プレイリストからすべての動画も削除しますか？</string>
     <string name="comment_verified">認証済み</string>
     <string name="comment_pinned">固定済み</string>
-    <string name="welcome">LibreTubeへようこそ！ ご利用を開始するには、以下の同期モードから選択し、デバイス間でユーザーデータを同期するかどうかを決めてください。</string>
+    <string name="welcome">Bunyu Videoへようこそ！ ご利用を開始するには、以下の同期モードから選択し、デバイス間でユーザーデータを同期するかどうかを決めてください。</string>
     <string name="load_data_from">YouTubeのデータを以下から読み込む</string>
     <string name="load_data_from_local">YouTubeから直接</string>
     <string name="libretube_sync_server">LibreTube 同期サーバー</string>

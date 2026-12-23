@@ -314,7 +314,7 @@
     <string name="unknown">Nieznane</string>
     <string name="resume">Wznów</string>
     <string name="no_subtitle">Bez napisów</string>
-    <string name="audio_only_mode_summary">Zmień LibreTube w odtwarzacz muzyczny</string>
+    <string name="audio_only_mode_summary">Zmień Bunyu Video w odtwarzacz muzyczny</string>
     <string name="audio_only_mode">Tryb „tylko dźwięk”</string>
     <string name="sleep_timer">Wyłącz po czasie</string>
     <string name="skip_silence">Pomiń cisze</string>
@@ -473,7 +473,7 @@
     <string name="best_quality">Najwyższy</string>
     <string name="thumbnail_time">Pokaż czas na miniaturze</string>
     <string name="external_download_provider">Zewnętrzny dostawca pobierania</string>
-    <string name="external_download_provider_summary">Wpisz nazwę pakietu aplikacji której chcesz używać do pobierania wideo. Pozostaw puste aby używać wbudowanego narzędzia LibreTube.</string>
+    <string name="external_download_provider_summary">Wpisz nazwę pakietu aplikacji której chcesz używać do pobierania wideo. Pozostaw puste aby używać wbudowanego narzędzia Bunyu Video.</string>
     <string name="pip">OwO</string>
     <string name="screenshot">Zrzut ekranu</string>
     <string name="local_stream_extraction">Lokalna ekstrakcja strumieniowa</string>
@@ -537,7 +537,7 @@
     <string name="sort_size">Rozmiar</string>
     <string name="courses">Kursy</string>
     <string name="ungrouped_channels">Niepogrupowane</string>
-    <string name="welcome">Witamy w LibreTube! Aby rozpocząć, wybierz tryb synchronizacji poniżej aby móc synchronizować dane użytkownika między urządzeniami.</string>
+    <string name="welcome">Witamy w Bunyu Video! Aby rozpocząć, wybierz tryb synchronizacji poniżej aby móc synchronizować dane użytkownika między urządzeniami.</string>
     <string name="choose_instance">Najpierw wybiesz i stancję!</string>
     <string name="load_data_from">Załaduj dane z YouTube</string>
     <string name="load_data_from_local">Bezpośrednio z YouTube</string>
