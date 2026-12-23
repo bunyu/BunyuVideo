@@ -22,22 +22,32 @@ jobs:
           distribution: temurin
           java-version: 17
           cache: gradle
-      - name: Load optional dedicated Android debug key
-        env:
-          VIDEO_KEY: ${{ secrets.BUNYU_VIDEO_KEYSTORE }}
-        run: |
-          if [ -n "$VIDEO_KEY" ]; then
-            umask 077
-            mkdir -p ~/.android
-            printf '%s' "$VIDEO_KEY" | tr -d '[:space:]' | base64 -d > ~/.android/debug.keystore
-          elif [ "${{ inputs.publish_apk }}" = true ]; then
-            echo "::error::Set BUNYU_VIDEO_KEYSTORE before publishing."
-            exit 1
-          else
-            echo "::warning::Temporary signing key. Later builds may require reinstalling."
-          fi
       - run: ./gradlew :app:assembleDebug :app:testDebugUnitTest --tests '*PreviewIndexTest' --tests '*HomeCardsTest'
       - run: cp app/build/outputs/apk/debug/*.apk BunyuVideo-arm64-v8a-debug.apk
+      - name: Sign and verify ARM64 APK
+        env:
+          VIDEO_KEY: ${{ secrets.BUNYU_VIDEO_KEYSTORE }}
+          PUBLISH_APK: ${{ inputs.publish_apk }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$VIDEO_KEY" ]]; then
+            if [[ "$PUBLISH_APK" == true ]]; then
+              echo "::error::Set BUNYU_VIDEO_KEYSTORE before publishing."
+              exit 1
+            fi
+            echo "::warning::Temporary signing key. Later builds may require reinstalling."
+            exit 0
+          fi
+          umask 077
+          keystore=$(mktemp)
+          trap 'rm -f -- "$keystore"' EXIT
+          printf '%s' "$VIDEO_KEY" | tr -d '[:space:]' | base64 -d > "$keystore"
+          signer=$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)
+          apk=BunyuVideo-arm64-v8a-debug.apk
+          "$signer" sign --ks "$keystore" --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android "$apk"
+          expected=$(keytool -exportcert -keystore "$keystore" -storepass android -alias androiddebugkey | sha256sum | cut -d ' ' -f 1)
+          "$signer" verify --print-certs "$apk" |
+            grep -F "certificate SHA-256 digest: $expected"
       - uses: actions/upload-artifact@v4
         with:
           name: BunyuVideo-arm64-v8a-debug
