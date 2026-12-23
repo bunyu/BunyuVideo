@@ -155,7 +155,7 @@ object PlayerHelper {
     val autoFullscreenEnabled: Boolean
         get() = PreferenceHelper.getBoolean(
             PreferenceKeys.AUTO_FULLSCREEN,
-            false
+            true
         )
 
     val autoFullscreenShortsEnabled: Boolean
