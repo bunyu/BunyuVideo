@@ -3,10 +3,17 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      publish_apk:
+        description: Publish a directly downloadable APK as a GitHub prerelease
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
   android:
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -23,6 +30,9 @@ jobs:
             umask 077
             mkdir -p ~/.android
             printf '%s' "$VIDEO_KEY" | tr -d '[:space:]' | base64 -d > ~/.android/debug.keystore
+          elif [ "${{ inputs.publish_apk }}" = true ]; then
+            echo "::error::Set BUNYU_VIDEO_KEYSTORE before publishing."
+            exit 1
           else
             echo "::warning::Temporary signing key. Later builds may require reinstalling."
           fi
@@ -32,3 +42,13 @@ jobs:
         with:
           name: BunyuVideo-arm64-v8a-debug
           path: BunyuVideo-arm64-v8a-debug.apk
+
+      - name: Publish ARM64 APK
+        if: inputs.publish_apk
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "arm64-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" \
+            "BunyuVideo-arm64-v8a-debug.apk" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --prerelease --title "Bunyu Video ARM64 build $GITHUB_RUN_NUMBER" \
+            --notes "Signed ARM64 debug APK for direct installation."
